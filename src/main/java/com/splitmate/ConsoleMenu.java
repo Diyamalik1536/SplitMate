@@ -11,6 +11,11 @@ import com.splitmate.service.BudgetService;
 import com.splitmate.service.BudgetAlert;
 import com.splitmate.service.CategoryReport;
 import com.splitmate.split.EqualSplit;
+import com.splitmate.service.BalanceService;
+import com.splitmate.service.SettlementService;
+import com.splitmate.service.SettlementCalculationService;
+import com.splitmate.model.Settlement;
+import java.sql.Timestamp;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -53,6 +58,14 @@ public class ConsoleMenu {
 
         UserDAO userDAO = new UserDAO(password);
 
+        BalanceService balanceService = new BalanceService(password);
+
+        SettlementService settlementService =
+        new SettlementService(password);
+
+        SettlementCalculationService settlementCalculationService =
+        new SettlementCalculationService(password);     
+
         GroupMemberService groupMemberService =
                 new GroupMemberService(password);
 
@@ -82,7 +95,11 @@ public class ConsoleMenu {
             System.out.println("17. View Group Members");
             System.out.println("18. View Complete Group Details");
 
-            System.out.println("19. Exit");
+            System.out.println("19. Calculate Individual Member Balance");
+            System.out.println("20. Who Owes Whom");
+            System.out.println("21. Record Settlement Payment");
+            System.out.println("22. View Settlement History");
+            System.out.println("23. Exit");
 
             System.out.println("===============================");
             System.out.print("Enter your choice: ");
@@ -548,12 +565,62 @@ public class ConsoleMenu {
                     // Exit Application
 
                     case "19": {
+    System.out.print("Enter Group ID: ");
+    int groupId = Integer.parseInt(scanner.nextLine());
+    balanceService.displayBalances(groupId);
+    break;
+}
 
-                        System.out.println(
-                                "Thank you for using SplitMate!");
+case "20": {
+    System.out.print("Enter Group ID: ");
+    int groupId = Integer.parseInt(scanner.nextLine());
+    settlementCalculationService.displayWhoOwesWhom(groupId);
+    break;
+}
 
-                        return;
-                    }
+case "21": {
+    System.out.print("Enter Group ID: ");
+    int groupId = Integer.parseInt(scanner.nextLine());
+
+    System.out.print("Enter Sender User ID: ");
+    int fromUserId = Integer.parseInt(scanner.nextLine());
+
+    System.out.print("Enter Receiver User ID: ");
+    int toUserId = Integer.parseInt(scanner.nextLine());
+
+    System.out.print("Enter Settlement Amount: ");
+    BigDecimal amount = new BigDecimal(scanner.nextLine());
+
+    int settlementId = settlementService.recordSettlement(
+            groupId, fromUserId, toUserId, amount);
+
+    System.out.println("Settlement recorded successfully. ID: "
+            + settlementId);
+    break;
+}
+
+case "22": {
+    System.out.print("Enter Group ID: ");
+    int groupId = Integer.parseInt(scanner.nextLine());
+
+    List<Settlement> history =
+            settlementService.getSettlementHistory(groupId);
+
+    if (history.isEmpty()) {
+        System.out.println("No settlement history found.");
+    } else {
+        System.out.println("\n========== SETTLEMENT HISTORY ==========");
+        for (Settlement settlement : history) {
+            System.out.println(settlement);
+        }
+    }
+    break;
+}
+
+case "23": {
+    System.out.println("Thank you for using SplitMate!");
+    return;
+}
 
                     default: {
 
@@ -580,6 +647,10 @@ public class ConsoleMenu {
                 System.out.println(
                         "Database error: " + e.getMessage());
             }
+
+            catch (Exception e) {
+                System.out.println("Error: " + e.getMessage());
+                }
         }
     }
 }

@@ -28,8 +28,11 @@ import java.util.HashMap;
 
 public class ExpenseSplitService {
 
-    private final ExpenseSplitDAO splitDAO = new ExpenseSplitDAO();
-    private final ExpenseDAO expenseDAO = new ExpenseDAO();
+    private final ExpenseSplitDAO splitDAO =
+            new ExpenseSplitDAO();
+
+    private final ExpenseDAO expenseDAO =
+            new ExpenseDAO();
 
 
     // 1. Fetch group members
@@ -38,10 +41,14 @@ public class ExpenseSplitService {
             int groupId, String password) throws SQLException {
 
         if (groupId <= 0) {
-            throw new IllegalArgumentException("Invalid group ID!");
+            throw new IllegalArgumentException(
+                    "Invalid group ID!");
         }
 
-        return splitDAO.getMemberIds(groupId, password);
+        List<Integer> memberIds =
+                splitDAO.getMemberIds(groupId, password);
+
+        return memberIds;
     }
 
 
@@ -54,26 +61,35 @@ public class ExpenseSplitService {
             Map<Integer, BigDecimal> values,
             String password) throws SQLException {
 
+        // Validate IDs
+
         if (expenseId <= 0 || groupId <= 0) {
             throw new IllegalArgumentException(
                     "Invalid expense ID or group ID!");
         }
+
+        // Validate split type
 
         if (splitType == null || splitType.trim().isEmpty()) {
             throw new IllegalArgumentException(
                     "Split type cannot be empty!");
         }
 
-        // Fetch expense amount
+        String type = splitType.trim().toUpperCase();
+
+
+        // Fetch expense details
 
         List<Expense> expenses =
-                expenseDAO.getExpensesByGroup(groupId, password);
+                expenseDAO.getExpensesByGroup(
+                        groupId, password);
 
         BigDecimal totalAmount = null;
 
         for (Expense expense : expenses) {
 
             if (expense.getExpenseId() == expenseId) {
+
                 totalAmount = expense.getAmount();
                 break;
             }
@@ -93,7 +109,8 @@ public class ExpenseSplitService {
         // Fetch group members
 
         List<Integer> memberIds =
-                splitDAO.getMemberIds(groupId, password);
+                splitDAO.getMemberIds(
+                        groupId, password);
 
         if (memberIds == null || memberIds.isEmpty()) {
             throw new IllegalArgumentException(
@@ -107,38 +124,46 @@ public class ExpenseSplitService {
 
         Map<Integer, BigDecimal> percentages = null;
 
-        if (splitType.equalsIgnoreCase("EQUAL")) {
+        switch (type) {
 
-            strategy = new EqualSplit();
+            case "EQUAL":
 
-        } else if (splitType.equalsIgnoreCase("UNEQUAL")) {
+                strategy = new EqualSplit();
 
-            strategy = new UnequalSplit();
+                break;
 
-            if (values == null || values.isEmpty()) {
+            case "UNEQUAL":
+
+                strategy = new UnequalSplit();
+
+                if (values == null || values.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Please provide individual amounts!");
+                }
+
+                break;
+
+            case "PERCENTAGE":
+
+                strategy = new PercentageSplit();
+
+                if (values == null || values.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Please provide individual percentages!");
+                }
+
+                percentages = new HashMap<>(values);
+
+                break;
+
+            default:
+
                 throw new IllegalArgumentException(
-                        "Please provide individual amounts!");
-            }
-
-        } else if (splitType.equalsIgnoreCase("PERCENTAGE")) {
-
-            strategy = new PercentageSplit();
-
-            if (values == null || values.isEmpty()) {
-                throw new IllegalArgumentException(
-                        "Please provide individual percentages!");
-            }
-
-            percentages = values;
-
-        } else {
-
-            throw new IllegalArgumentException(
-                    "Invalid split type! Use EQUAL, UNEQUAL or PERCENTAGE.");
+                        "Invalid split type! Use EQUAL, UNEQUAL or PERCENTAGE.");
         }
 
 
-        // Calculate shares
+        // Calculate expense shares
 
         Map<Integer, BigDecimal> shares =
                 strategy.calculateShares(
@@ -153,12 +178,36 @@ public class ExpenseSplitService {
         }
 
 
-        // Save split details
+        // Validate calculated shares
+
+        BigDecimal distributedAmount = BigDecimal.ZERO;
+
+        for (Map.Entry<Integer, BigDecimal> entry
+                : shares.entrySet()) {
+
+            if (entry.getValue() == null ||
+                    entry.getValue().compareTo(BigDecimal.ZERO) < 0) {
+
+                throw new IllegalArgumentException(
+                        "Invalid calculated share!");
+            }
+
+            distributedAmount =
+                    distributedAmount.add(entry.getValue());
+        }
+
+        if (distributedAmount.compareTo(totalAmount) != 0) {
+            throw new IllegalArgumentException(
+                    "Total shares do not match expense amount!");
+        }
+
+
+        // Save split details in database
 
         splitDAO.saveSplits(
                 expenseId,
                 groupId,
-                splitType.toUpperCase(),
+                type,
                 shares,
                 percentages,
                 password
@@ -168,6 +217,11 @@ public class ExpenseSplitService {
         // Display calculated shares
 
         System.out.println("\nSplit saved successfully!");
+
+        System.out.println("Split Type: " + type);
+
+        System.out.println(
+                "Total Expense: Rs. " + totalAmount);
 
         displayShares(shares);
     }
@@ -204,7 +258,8 @@ public class ExpenseSplitService {
         }
 
         List<ExpenseSplit> splits =
-                splitDAO.getSplitDetails(expenseId, password);
+                splitDAO.getSplitDetails(
+                        expenseId, password);
 
         if (splits == null || splits.isEmpty()) {
 
@@ -214,7 +269,10 @@ public class ExpenseSplitService {
             return;
         }
 
-        System.out.println("\n===== EXPENSE SPLIT DETAILS =====");
+        System.out.println(
+                "\n===== EXPENSE SPLIT DETAILS =====");
+
+        BigDecimal total = BigDecimal.ZERO;
 
         for (ExpenseSplit split : splits) {
 
@@ -239,8 +297,18 @@ public class ExpenseSplitService {
             System.out.println(
                     "Share Amount: Rs. "
                     + split.getShareAmount());
+
+            if (split.getShareAmount() != null) {
+                total = total.add(split.getShareAmount());
+            }
         }
 
-        System.out.println("================================");
+        System.out.println("-------------------------------");
+
+        System.out.println(
+                "Total Distributed: Rs. " + total);
+
+        System.out.println(
+                "================================");
     }
 }

@@ -29,3 +29,45 @@ CREATE TABLE IF NOT EXISTS group_members (
         REFERENCES users(user_id)
         ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS expenses (
+    expense_id INT PRIMARY KEY AUTO_INCREMENT,
+    group_id INT NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    paid_by_user_id INT NOT NULL,
+
+    FOREIGN KEY (group_id)
+        REFERENCES `groups`(group_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (paid_by_user_id)
+        REFERENCES users(user_id),
+
+    CHECK (amount > 0)
+);
+
+CREATE TABLE IF NOT EXISTS settlements (
+    settlement_id INT PRIMARY KEY AUTO_INCREMENT,
+
+    group_id INT NOT NULL,
+
+    from_user_id INT NOT NULL,
+
+    to_user_id INT NOT NULL,
+
+    amount DECIMAL(12,2) NOT NULL,
+
+    settlement_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (group_id)
+        REFERENCES `groups`(group_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (from_user_id)
+        REFERENCES users(user_id),
+
+    FOREIGN KEY (to_user_id)
+        REFERENCES users(user_id)
+);

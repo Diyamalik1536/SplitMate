@@ -3,43 +3,36 @@ package com.splitmate;
 
 import com.splitmate.dao.GroupDAO;
 import com.splitmate.dao.UserDAO;
+
 import com.splitmate.model.User;
+import com.splitmate.model.Settlement;
+
 import com.splitmate.service.GroupService;
 import com.splitmate.service.GroupMemberService;
 import com.splitmate.service.ExpenseService;
 import com.splitmate.service.BudgetService;
 import com.splitmate.service.BudgetAlert;
 import com.splitmate.service.CategoryReport;
-import com.splitmate.split.EqualSplit;
 import com.splitmate.service.BalanceService;
 import com.splitmate.service.SettlementService;
 import com.splitmate.service.SettlementCalculationService;
-import com.splitmate.model.Settlement;
-import java.sql.Timestamp;
+import com.splitmate.service.ExpenseSplitService;
+
+import com.splitmate.split.EqualSplit;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 /*
  * Project Name : SplitMate - Group Budget Planner
  * Module       : Console Menu
- * Developed By : Diya
- * Date         : 18-11-2026
- * Evaluation   : 1 and 2
- * Last Updated : 08-12-2026
- *
- * Integration:
- * Group Management - Diya
- * Expense Management & Equal Split - Dhani
- * Budget Analytics, Alerts & Category Report - Gitanshi
- * User Management - Pranjal
- *
- * Evaluation 2:
- * Group Membership & Complete Group Details - Diya
+ * Updated On   : 09-12-2026
  */
 
 public class ConsoleMenu {
@@ -61,13 +54,16 @@ public class ConsoleMenu {
         BalanceService balanceService = new BalanceService(password);
 
         SettlementService settlementService =
-        new SettlementService(password);
+                new SettlementService(password);
 
         SettlementCalculationService settlementCalculationService =
-        new SettlementCalculationService(password);     
+                new SettlementCalculationService(password);
 
         GroupMemberService groupMemberService =
                 new GroupMemberService(password);
+
+        ExpenseSplitService expenseSplitService =
+                new ExpenseSplitService();
 
         while (true) {
 
@@ -76,30 +72,40 @@ public class ConsoleMenu {
             System.out.println("1. Create Group");
             System.out.println("2. View All Groups");
             System.out.println("3. Update Group Budget");
+
             System.out.println("4. Add Expense");
             System.out.println("5. View Group Expenses");
             System.out.println("6. Update Expense");
             System.out.println("7. Delete Expense");
+
             System.out.println("8. Equal Split");
+
             System.out.println("9. View Budget Summary");
             System.out.println("10. Check Budget Alerts");
             System.out.println("11. View Category Expense Report");
+
             System.out.println("12. Add User");
             System.out.println("13. View All Users");
             System.out.println("14. Find User by ID");
-
-            // Evaluation 2: Group Membership Management
 
             System.out.println("15. Add Member to Group");
             System.out.println("16. Remove Member from Group");
             System.out.println("17. View Group Members");
             System.out.println("18. View Complete Group Details");
 
-            System.out.println("19. Calculate Individual Member Balance");
-            System.out.println("20. Who Owes Whom");
-            System.out.println("21. Record Settlement Payment");
-            System.out.println("22. View Settlement History");
-            System.out.println("23. Exit");
+            System.out.println("\n--- Advanced Expense Splitting ---");
+            System.out.println("19. Automatic Equal Split");
+            System.out.println("20. Unequal Split");
+            System.out.println("21. Percentage-Based Split");
+            System.out.println("22. View Expense Split Details");
+
+            System.out.println("\n--- Settlement Management ---");
+            System.out.println("23. Calculate Individual Member Balance");
+            System.out.println("24. Who Owes Whom");
+            System.out.println("25. Record Settlement Payment");
+            System.out.println("26. View Settlement History");
+
+            System.out.println("27. Exit");
 
             System.out.println("===============================");
             System.out.print("Enter your choice: ");
@@ -110,8 +116,6 @@ public class ConsoleMenu {
 
                 switch (choice) {
 
-                    // Evaluation 1: Group Management
-
                     case "1": {
 
                         System.out.print("Enter group name: ");
@@ -121,8 +125,8 @@ public class ConsoleMenu {
                         BigDecimal budget =
                                 new BigDecimal(scanner.nextLine().trim());
 
-                        boolean created = groupService.createGroup(
-                                name, budget, password);
+                        boolean created =
+                                groupService.createGroup(name, budget, password);
 
                         System.out.println(created
                                 ? "Group created successfully!"
@@ -134,7 +138,6 @@ public class ConsoleMenu {
                     case "2": {
 
                         System.out.println("\n--- All Groups ---");
-
                         groupDAO.viewGroups(password);
 
                         break;
@@ -147,11 +150,12 @@ public class ConsoleMenu {
                                 Integer.parseInt(scanner.nextLine().trim());
 
                         System.out.print("Enter new budget: ");
-                        BigDecimal newBudget =
+                        BigDecimal budget =
                                 new BigDecimal(scanner.nextLine().trim());
 
-                        boolean updated = groupService.updateGroupBudget(
-                                groupId, newBudget, password);
+                        boolean updated =
+                                groupService.updateGroupBudget(
+                                        groupId, budget, password);
 
                         System.out.println(updated
                                 ? "Budget updated successfully!"
@@ -159,8 +163,6 @@ public class ConsoleMenu {
 
                         break;
                     }
-
-                    // Evaluation 1: Expense Management
 
                     case "4": {
 
@@ -173,7 +175,6 @@ public class ConsoleMenu {
 
                         System.out.print(
                                 "Enter category (Food/Travel/Hotel/Shopping/Other): ");
-
                         String category = scanner.nextLine();
 
                         System.out.print("Enter amount: ");
@@ -181,12 +182,12 @@ public class ConsoleMenu {
                                 new BigDecimal(scanner.nextLine().trim());
 
                         System.out.print("Enter paid by user ID: ");
-                        int paidByUserId =
+                        int userId =
                                 Integer.parseInt(scanner.nextLine().trim());
 
                         boolean added = expenseService.addExpense(
                                 groupId, description, category,
-                                amount, paidByUserId, password);
+                                amount, userId, password);
 
                         System.out.println(added
                                 ? "Expense added successfully!"
@@ -200,8 +201,6 @@ public class ConsoleMenu {
                         System.out.print("Enter group ID: ");
                         int groupId =
                                 Integer.parseInt(scanner.nextLine().trim());
-
-                        System.out.println("\n--- Group Expenses ---");
 
                         expenseService.viewExpenses(groupId, password);
 
@@ -217,9 +216,7 @@ public class ConsoleMenu {
                         System.out.print("Enter new description: ");
                         String description = scanner.nextLine();
 
-                        System.out.print(
-                                "Enter new category (Food/Travel/Hotel/Shopping/Other): ");
-
+                        System.out.print("Enter new category: ");
                         String category = scanner.nextLine();
 
                         System.out.print("Enter new amount: ");
@@ -243,19 +240,16 @@ public class ConsoleMenu {
                         int expenseId =
                                 Integer.parseInt(scanner.nextLine().trim());
 
-                        System.out.print(
-                                "Are you sure you want to delete this expense? (yes/no): ");
-
-                        String confirmation = scanner.nextLine().trim();
+                        System.out.print("Confirm deletion (yes/no): ");
+                        String confirmation = scanner.nextLine();
 
                         if (!confirmation.equalsIgnoreCase("yes")) {
-
                             System.out.println("Deletion cancelled.");
                             break;
                         }
 
-                        boolean deleted = expenseService.deleteExpense(
-                                expenseId, password);
+                        boolean deleted =
+                                expenseService.deleteExpense(expenseId, password);
 
                         System.out.println(deleted
                                 ? "Expense deleted successfully!"
@@ -264,12 +258,10 @@ public class ConsoleMenu {
                         break;
                     }
 
-                    // Evaluation 1: Equal Split
-
                     case "8": {
 
                         System.out.print("Enter total expense amount: ");
-                        BigDecimal totalAmount =
+                        BigDecimal amount =
                                 new BigDecimal(scanner.nextLine().trim());
 
                         System.out.print("Enter number of members: ");
@@ -277,10 +269,7 @@ public class ConsoleMenu {
                                 Integer.parseInt(scanner.nextLine().trim());
 
                         if (count <= 0) {
-
-                            System.out.println(
-                                    "Number of members must be greater than zero!");
-
+                            System.out.println("Invalid member count!");
                             break;
                         }
 
@@ -289,19 +278,14 @@ public class ConsoleMenu {
                         for (int i = 1; i <= count; i++) {
 
                             System.out.print("Enter member " + i + " ID: ");
-
-                            int memberId =
-                                    Integer.parseInt(scanner.nextLine().trim());
-
-                            memberIds.add(memberId);
+                            memberIds.add(
+                                    Integer.parseInt(scanner.nextLine().trim()));
                         }
 
-                        EqualSplit.displayShares(totalAmount, memberIds);
+                        EqualSplit.displayShares(amount, memberIds);
 
                         break;
                     }
-
-                    // Evaluation 1: Budget Analytics
 
                     case "9": {
 
@@ -336,8 +320,6 @@ public class ConsoleMenu {
                         break;
                     }
 
-                    // Evaluation 1: User Management
-
                     case "12": {
 
                         System.out.print("Enter user name: ");
@@ -347,18 +329,7 @@ public class ConsoleMenu {
                         String email = scanner.nextLine().trim();
 
                         if (name.isEmpty()) {
-
-                            System.out.println(
-                                    "User name cannot be empty!");
-
-                            break;
-                        }
-
-                        if (name.length() > 100) {
-
-                            System.out.println(
-                                    "User name cannot exceed 100 characters!");
-
+                            System.out.println("Name cannot be empty!");
                             break;
                         }
 
@@ -366,16 +337,12 @@ public class ConsoleMenu {
                                 !email.matches(
                                         "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
 
-                            System.out.println(
-                                    "Please enter a valid email address!");
-
+                            System.out.println("Invalid email address!");
                             break;
                         }
 
                         if (userDAO.emailExists(email)) {
-
                             System.out.println("Email already exists!");
-
                             break;
                         }
 
@@ -384,17 +351,10 @@ public class ConsoleMenu {
                         int userId = userDAO.addUser(user);
 
                         if (userId > 0) {
-
-                            System.out.println(
-                                    "User added successfully!");
-
-                            System.out.println(
-                                    "Generated User ID: " + userId);
-
+                            System.out.println("User added successfully!");
+                            System.out.println("Generated User ID: " + userId);
                         } else {
-
-                            System.out.println(
-                                    "User addition failed.");
+                            System.out.println("User addition failed.");
                         }
 
                         break;
@@ -402,29 +362,18 @@ public class ConsoleMenu {
 
                     case "13": {
 
-                        System.out.println("\n--- All Users ---");
-
                         List<User> users = userDAO.getAllUsers();
 
                         if (users.isEmpty()) {
-
                             System.out.println("No users found.");
-
                             break;
                         }
 
                         for (User user : users) {
-
                             System.out.println("--------------------");
-
-                            System.out.println(
-                                    "User ID: " + user.getUserId());
-
-                            System.out.println(
-                                    "Name: " + user.getName());
-
-                            System.out.println(
-                                    "Email: " + user.getEmail());
+                            System.out.println("User ID: " + user.getUserId());
+                            System.out.println("Name: " + user.getName());
+                            System.out.println("Email: " + user.getEmail());
                         }
 
                         break;
@@ -433,99 +382,54 @@ public class ConsoleMenu {
                     case "14": {
 
                         System.out.print("Enter user ID: ");
-
                         int userId =
                                 Integer.parseInt(scanner.nextLine().trim());
-
-                        if (userId <= 0) {
-
-                            System.out.println("Invalid user ID!");
-
-                            break;
-                        }
 
                         User user = userDAO.getUserById(userId);
 
                         if (user == null) {
-
                             System.out.println("User not found.");
-
                         } else {
-
-                            System.out.println("\n--- User Details ---");
-
-                            System.out.println(
-                                    "User ID: " + user.getUserId());
-
-                            System.out.println(
-                                    "Name: " + user.getName());
-
-                            System.out.println(
-                                    "Email: " + user.getEmail());
+                            System.out.println("User ID: " + user.getUserId());
+                            System.out.println("Name: " + user.getName());
+                            System.out.println("Email: " + user.getEmail());
                         }
 
                         break;
                     }
 
-                    /*
-                     * Evaluation 2
-                     * Module       : Group & Membership Management
-                     * Developed By : Diya
-                     * Date         : 08-12-2026
-                     */
-
-                    // Functionality 1: Add Member to Group
-
                     case "15": {
 
                         System.out.print("Enter group ID: ");
-
                         int groupId =
                                 Integer.parseInt(scanner.nextLine().trim());
 
                         System.out.print("Enter user ID: ");
-
                         int userId =
                                 Integer.parseInt(scanner.nextLine().trim());
 
-                        boolean added = groupMemberService.addMember(
-                                groupId, userId);
+                        boolean added =
+                                groupMemberService.addMember(groupId, userId);
 
                         System.out.println(added
-                                ? "Member added to group successfully!"
+                                ? "Member added successfully!"
                                 : "Member addition failed.");
 
                         break;
                     }
 
-                    // Functionality 2: Remove Member from Group
-
                     case "16": {
 
                         System.out.print("Enter group ID: ");
-
                         int groupId =
                                 Integer.parseInt(scanner.nextLine().trim());
 
                         System.out.print("Enter user ID to remove: ");
-
                         int userId =
                                 Integer.parseInt(scanner.nextLine().trim());
 
-                        System.out.print(
-                                "Are you sure you want to remove this member? (yes/no): ");
-
-                        String confirmation = scanner.nextLine().trim();
-
-                        if (!confirmation.equalsIgnoreCase("yes")) {
-
-                            System.out.println("Member removal cancelled.");
-
-                            break;
-                        }
-
-                        boolean removed = groupMemberService.removeMember(
-                                groupId, userId);
+                        boolean removed =
+                                groupMemberService.removeMember(groupId, userId);
 
                         System.out.println(removed
                                 ? "Member removed successfully!"
@@ -534,12 +438,9 @@ public class ConsoleMenu {
                         break;
                     }
 
-                    // Functionality 3: View Group Members
-
                     case "17": {
 
                         System.out.print("Enter group ID: ");
-
                         int groupId =
                                 Integer.parseInt(scanner.nextLine().trim());
 
@@ -548,12 +449,9 @@ public class ConsoleMenu {
                         break;
                     }
 
-                    // Functionality 4: View Complete Group Details
-
                     case "18": {
 
                         System.out.print("Enter group ID: ");
-
                         int groupId =
                                 Integer.parseInt(scanner.nextLine().trim());
 
@@ -562,70 +460,216 @@ public class ConsoleMenu {
                         break;
                     }
 
-                    // Exit Application
+                    // Advanced Expense Splitting
 
                     case "19": {
-    System.out.print("Enter Group ID: ");
-    int groupId = Integer.parseInt(scanner.nextLine());
-    balanceService.displayBalances(groupId);
-    break;
-}
 
-case "20": {
-    System.out.print("Enter Group ID: ");
-    int groupId = Integer.parseInt(scanner.nextLine());
-    settlementCalculationService.displayWhoOwesWhom(groupId);
-    break;
-}
+                        System.out.print("Enter group ID: ");
+                        int groupId =
+                                Integer.parseInt(scanner.nextLine().trim());
 
-case "21": {
-    System.out.print("Enter Group ID: ");
-    int groupId = Integer.parseInt(scanner.nextLine());
+                        System.out.print("Enter expense ID: ");
+                        int expenseId =
+                                Integer.parseInt(scanner.nextLine().trim());
 
-    System.out.print("Enter Sender User ID: ");
-    int fromUserId = Integer.parseInt(scanner.nextLine());
+                        expenseSplitService.createSplit(
+                                expenseId,
+                                groupId,
+                                "EQUAL",
+                                new HashMap<Integer, BigDecimal>(),
+                                password
+                        );
 
-    System.out.print("Enter Receiver User ID: ");
-    int toUserId = Integer.parseInt(scanner.nextLine());
-
-    System.out.print("Enter Settlement Amount: ");
-    BigDecimal amount = new BigDecimal(scanner.nextLine());
-
-    int settlementId = settlementService.recordSettlement(
-            groupId, fromUserId, toUserId, amount);
-
-    System.out.println("Settlement recorded successfully. ID: "
-            + settlementId);
-    break;
-}
-
-case "22": {
-    System.out.print("Enter Group ID: ");
-    int groupId = Integer.parseInt(scanner.nextLine());
-
-    List<Settlement> history =
-            settlementService.getSettlementHistory(groupId);
-
-    if (history.isEmpty()) {
-        System.out.println("No settlement history found.");
-    } else {
-        System.out.println("\n========== SETTLEMENT HISTORY ==========");
-        for (Settlement settlement : history) {
-            System.out.println(settlement);
-        }
-    }
-    break;
-}
-
-case "23": {
-    System.out.println("Thank you for using SplitMate!");
-    return;
-}
-
-                    default: {
-
-                        System.out.println("Invalid choice! Try again.");
+                        break;
                     }
+
+                    case "20": {
+
+                        System.out.print("Enter group ID: ");
+                        int groupId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        System.out.print("Enter expense ID: ");
+                        int expenseId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        List<Integer> memberIds =
+                                expenseSplitService.getGroupMemberIds(
+                                        groupId, password);
+
+                        if (memberIds.isEmpty()) {
+                            System.out.println("No group members found!");
+                            break;
+                        }
+
+                        Map<Integer, BigDecimal> unequalShares =
+                                new HashMap<>();
+
+                        for (int memberId : memberIds) {
+
+                            System.out.print(
+                                    "Enter amount for User ID "
+                                            + memberId + ": ");
+
+                            BigDecimal amount =
+                                    new BigDecimal(scanner.nextLine().trim());
+
+                            unequalShares.put(memberId, amount);
+                        }
+
+                        expenseSplitService.createSplit(
+                                expenseId,
+                                groupId,
+                                "UNEQUAL",
+                                unequalShares,
+                                password
+                        );
+
+                        break;
+                    }
+
+                    case "21": {
+
+                        System.out.print("Enter group ID: ");
+                        int groupId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        System.out.print("Enter expense ID: ");
+                        int expenseId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        List<Integer> memberIds =
+                                expenseSplitService.getGroupMemberIds(
+                                        groupId, password);
+
+                        if (memberIds.isEmpty()) {
+                            System.out.println("No group members found!");
+                            break;
+                        }
+
+                        Map<Integer, BigDecimal> percentages =
+                                new HashMap<>();
+
+                        for (int memberId : memberIds) {
+
+                            System.out.print(
+                                    "Enter percentage for User ID "
+                                            + memberId + ": ");
+
+                            BigDecimal percentage =
+                                    new BigDecimal(scanner.nextLine().trim());
+
+                            percentages.put(memberId, percentage);
+                        }
+
+                        expenseSplitService.createSplit(
+                                expenseId,
+                                groupId,
+                                "PERCENTAGE",
+                                percentages,
+                                password
+                        );
+
+                        break;
+                    }
+
+                    case "22": {
+
+                        System.out.print("Enter expense ID: ");
+                        int expenseId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        expenseSplitService.viewSplitDetails(
+                                expenseId, password);
+
+                        break;
+                    }
+
+                    // Settlement Management
+
+                    case "23": {
+
+                        System.out.print("Enter group ID: ");
+                        int groupId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        balanceService.displayBalances(groupId);
+
+                        break;
+                    }
+
+                    case "24": {
+
+                        System.out.print("Enter group ID: ");
+                        int groupId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        settlementCalculationService.displayWhoOwesWhom(
+                                groupId);
+
+                        break;
+                    }
+
+                    case "25": {
+
+                        System.out.print("Enter group ID: ");
+                        int groupId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        System.out.print("Enter sender user ID: ");
+                        int fromUserId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        System.out.print("Enter receiver user ID: ");
+                        int toUserId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        System.out.print("Enter settlement amount: ");
+                        BigDecimal amount =
+                                new BigDecimal(scanner.nextLine().trim());
+
+                        int settlementId =
+                                settlementService.recordSettlement(
+                                        groupId,
+                                        fromUserId,
+                                        toUserId,
+                                        amount
+                                );
+
+                        System.out.println(
+                                "Settlement recorded! ID: " + settlementId);
+
+                        break;
+                    }
+
+                    case "26": {
+
+                        System.out.print("Enter group ID: ");
+                        int groupId =
+                                Integer.parseInt(scanner.nextLine().trim());
+
+                        List<Settlement> history =
+                                settlementService.getSettlementHistory(groupId);
+
+                        if (history.isEmpty()) {
+                            System.out.println("No settlement history found.");
+                        } else {
+                            for (Settlement settlement : history) {
+                                System.out.println(settlement);
+                            }
+                        }
+
+                        break;
+                    }
+
+                    case "27": {
+
+                        System.out.println("Thank you for using SplitMate!");
+                        return;
+                    }
+
+                    default:
+                        System.out.println("Invalid choice! Try again.");
                 }
 
             } catch (NumberFormatException e) {
@@ -637,20 +681,14 @@ case "23": {
 
                 System.out.println("Error: " + e.getMessage());
 
-            } catch (SQLIntegrityConstraintViolationException e) {
-
-                System.out.println(
-                        "Database constraint violation: " + e.getMessage());
-
             } catch (SQLException e) {
 
-                System.out.println(
-                        "Database error: " + e.getMessage());
-            }
+                System.out.println("Database error: " + e.getMessage());
 
-            catch (Exception e) {
+            } catch (Exception e) {
+
                 System.out.println("Error: " + e.getMessage());
-                }
+            }
         }
     }
 }

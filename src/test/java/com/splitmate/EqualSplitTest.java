@@ -5,6 +5,7 @@ import com.splitmate.split.EqualSplit;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -16,9 +17,11 @@ public class EqualSplitTest {
 
         System.out.println("=== TEST 1: EQUAL DIVISION ===");
 
+        EqualSplit equalSplit = new EqualSplit();
+
         Map<Integer, BigDecimal> shares =
-                EqualSplit.calculateShares(
-                        new BigDecimal("900.00"), members);
+                equalSplit.calculateShares(
+                        new BigDecimal("900.00"), members, new HashMap<>());
 
         EqualSplit.displayShares(
                 new BigDecimal("900.00"), members);
@@ -27,8 +30,8 @@ public class EqualSplitTest {
 
         System.out.println("\n=== TEST 2: ROUNDING ===");
 
-        shares = EqualSplit.calculateShares(
-                new BigDecimal("100.00"), members);
+        shares = equalSplit.calculateShares(
+                new BigDecimal("100.00"), members, new HashMap<>());
 
         EqualSplit.displayShares(
                 new BigDecimal("100.00"), members);
@@ -38,8 +41,8 @@ public class EqualSplitTest {
         System.out.println("\n=== TEST 3: INVALID AMOUNT ===");
 
         try {
-            EqualSplit.calculateShares(
-                    new BigDecimal("-50.00"), members);
+            equalSplit.calculateShares(
+                    new BigDecimal("-50.00"), members, new HashMap<>());
 
             throw new AssertionError(
                     "FAIL: Negative amount was accepted");
@@ -51,9 +54,10 @@ public class EqualSplitTest {
         System.out.println("\n=== TEST 4: DUPLICATE MEMBERS ===");
 
         try {
-            EqualSplit.calculateShares(
+            equalSplit.calculateShares(
                     new BigDecimal("100.00"),
-                    Arrays.asList(1, 1, 2));
+                    Arrays.asList(1, 1, 2),
+                    new HashMap<>());
 
             throw new AssertionError(
                     "FAIL: Duplicate members were accepted");

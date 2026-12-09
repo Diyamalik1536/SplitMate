@@ -60,9 +60,10 @@ public class BalanceDAO {
                     totalPaid.get(payerId).add(expense.getAmount())
             );
 
+            EqualSplit equalSplit = new EqualSplit();
             Map<Integer, BigDecimal> shares =
-                    EqualSplit.calculateShares(
-                            expense.getAmount(), memberIds);
+                    equalSplit.calculateShares(
+                            expense.getAmount(), memberIds, new HashMap<>());
 
             for (Map.Entry<Integer, BigDecimal> entry
                     : shares.entrySet()) {

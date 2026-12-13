@@ -1,4 +1,3 @@
-
 package com.splitmate;
 
 import com.splitmate.dao.GroupDAO;
@@ -17,6 +16,14 @@ import com.splitmate.service.BalanceService;
 import com.splitmate.service.SettlementService;
 import com.splitmate.service.SettlementCalculationService;
 import com.splitmate.service.ExpenseSplitService;
+import com.splitmate.service.MemberExpenseReport;
+import com.splitmate.service.DateExpenseReport;
+import com.splitmate.service.HighestCategoryReport;
+import com.splitmate.service.FinancialReportExporter;
+import com.splitmate.service.ReportTask;
+import com.splitmate.dao.GroupMemberDAO;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 import com.splitmate.split.EqualSplit;
 
@@ -105,7 +112,13 @@ public class ConsoleMenu {
             System.out.println("25. Record Settlement Payment");
             System.out.println("26. View Settlement History");
 
-            System.out.println("27. Exit");
+            System.out.println("\n--- Advanced Financial Reports ---");
+            System.out.println("27. Member-Wise Expense Report");
+            System.out.println("28. Date-Wise Expense Report");
+            System.out.println("29. Highest Expense Category");
+            System.out.println("30. Export Financial Report to CSV");
+            System.out.println("31. Generate Reports Using Thread");
+            System.out.println("32. Exit");
 
             System.out.println("===============================");
             System.out.print("Enter your choice: ");
@@ -662,7 +675,57 @@ public class ConsoleMenu {
                         break;
                     }
 
-                    case "27": {
+                    // Advanced Financial Reports
+                    case "27":
+                    case "28":
+                    case "29":
+                    case "30":
+                    case "31": {
+                        System.out.print("Enter group ID: ");
+                        int groupId = Integer.parseInt(scanner.nextLine().trim());
+                        if (groupId <= 0 || !new GroupMemberDAO(password).groupExists(groupId)) {
+                            System.out.println("Invalid group ID or group not found!");
+                            break;
+                        }
+                        switch (choice) {
+                            case "27":
+                                new MemberExpenseReport().displayReport(groupId, password);
+                                break;
+                            case "28": {
+                                System.out.print("Enter start date (YYYY-MM-DD): ");
+                                LocalDate startDate = LocalDate.parse(scanner.nextLine().trim());
+                                System.out.print("Enter end date (YYYY-MM-DD): ");
+                                LocalDate endDate = LocalDate.parse(scanner.nextLine().trim());
+                                if (startDate.isAfter(endDate)) {
+                                    System.out.println("Start date cannot be after end date!");
+                                    break;
+                                }
+                                new DateExpenseReport().displayReport(groupId, startDate, endDate, password);
+                                break;
+                            }
+                            case "29":
+                                new HighestCategoryReport().displayReport(groupId, password);
+                                break;
+                            case "30":
+                                new FinancialReportExporter().exportReport(groupId, password);
+                                break;
+                            case "31": {
+                                Thread reportThread = new Thread(new ReportTask(groupId, password), "SplitMate-Report-Thread");
+                                reportThread.start();
+                                try {
+                                    reportThread.join();
+                                } catch (InterruptedException e) {
+                                    Thread.currentThread().interrupt();
+                                    System.out.println("Report wait interrupted. Exiting menu.");
+                                    return;
+                                }
+                                break;
+                            }
+                        }
+                        break;
+                    }
+
+                    case "32": {
 
                         System.out.println("Thank you for using SplitMate!");
                         return;
@@ -671,6 +734,9 @@ public class ConsoleMenu {
                     default:
                         System.out.println("Invalid choice! Try again.");
                 }
+
+            } catch (DateTimeParseException e) {
+                System.out.println("Invalid date! Use YYYY-MM-DD.");
 
             } catch (NumberFormatException e) {
 

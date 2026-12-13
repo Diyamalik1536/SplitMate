@@ -1,10 +1,7 @@
-
 package com.splitmate.service;
 
-import com.splitmate.dao.SettlementDAO;
 import com.splitmate.model.BalanceTransfer;
 import com.splitmate.model.MemberBalance;
-import com.splitmate.model.Settlement;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -12,18 +9,15 @@ import java.util.*;
 public class SettlementCalculationService {
 
     private final BalanceService balanceService;
-    private final SettlementDAO settlementDAO;
-    private final String dbPassword;
 
     public SettlementCalculationService(String dbPassword) {
-        this.dbPassword = dbPassword;
         this.balanceService = new BalanceService(dbPassword);
-        this.settlementDAO = new SettlementDAO();
     }
 
     public List<BalanceTransfer> calculateWhoOwesWhom(int groupId)
             throws Exception {
 
+        // Retrieve balances already adjusted for settlements
         List<MemberBalance> balances =
                 balanceService.calculateBalances(groupId);
 
@@ -31,37 +25,19 @@ public class SettlementCalculationService {
         Map<Integer, String> names = new HashMap<>();
 
         for (MemberBalance member : balances) {
+
             netBalances.put(
                     member.getUserId(),
                     member.getNetBalance()
             );
-            names.put(member.getUserId(), member.getUserName());
+
+            names.put(
+                    member.getUserId(),
+                    member.getUserName()
+            );
         }
 
-        // Adjust balances using previously recorded settlements.
-        List<Settlement> settlements =
-                settlementDAO.getSettlementHistory(groupId, dbPassword);
-
-        for (Settlement settlement : settlements) {
-
-            int from = settlement.getFromUserId();
-            int to = settlement.getToUserId();
-            BigDecimal amount = settlement.getAmount();
-
-            if (netBalances.containsKey(from)
-                    && netBalances.containsKey(to)) {
-
-                netBalances.put(
-                        from,
-                        netBalances.get(from).add(amount)
-                );
-
-                netBalances.put(
-                        to,
-                        netBalances.get(to).subtract(amount)
-                );
-            }
-        }
+        // Identify debtors and creditors
 
         List<Integer> debtors = new ArrayList<>();
         List<Integer> creditors = new ArrayList<>();
@@ -70,8 +46,11 @@ public class SettlementCalculationService {
                 : netBalances.entrySet()) {
 
             if (entry.getValue().compareTo(BigDecimal.ZERO) < 0) {
+
                 debtors.add(entry.getKey());
+
             } else if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
+
                 creditors.add(entry.getKey());
             }
         }
@@ -80,6 +59,8 @@ public class SettlementCalculationService {
 
         int i = 0;
         int j = 0;
+
+        // Match debtors with creditors
 
         while (i < debtors.size() && j < creditors.size()) {
 
@@ -112,11 +93,15 @@ public class SettlementCalculationService {
                     netBalances.get(creditor).subtract(amount)
             );
 
-            if (netBalances.get(debtor).compareTo(BigDecimal.ZERO) == 0) {
+            if (netBalances.get(debtor)
+                    .compareTo(BigDecimal.ZERO) == 0) {
+
                 i++;
             }
 
-            if (netBalances.get(creditor).compareTo(BigDecimal.ZERO) == 0) {
+            if (netBalances.get(creditor)
+                    .compareTo(BigDecimal.ZERO) == 0) {
+
                 j++;
             }
         }
@@ -132,9 +117,13 @@ public class SettlementCalculationService {
         System.out.println("\n========== WHO OWES WHOM ==========");
 
         if (transfers.isEmpty()) {
+
             System.out.println("Everyone is settled!");
+
         } else {
+
             for (BalanceTransfer transfer : transfers) {
+
                 System.out.println(transfer);
             }
         }

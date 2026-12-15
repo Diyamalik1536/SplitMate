@@ -1,19 +1,9 @@
-
 package com.splitmate.service;
 
 import com.splitmate.db.DBConnection;
-
 import java.math.BigDecimal;
 import java.sql.*;
 import java.util.*;
-import java.util.stream.Collectors;
-
-/*
- * Project Name : SplitMate - Group Budget Planner
- * Module       : Budget tracking and reports
- * Developed By : Gitanshi
- * Date         : 9-12-2026
- */
 
 public class MemberExpenseReport {
 
@@ -27,8 +17,8 @@ public class MemberExpenseReport {
             WHERE e.group_id = ?
             """;
 
-        Map<String, BigDecimal> memberExpenses = new HashMap<>();
-        List<String> memberNames = new ArrayList<>();
+        Map<Integer, BigDecimal> memberExpenses = new HashMap<>();
+        Map<Integer, String> memberNames = new HashMap<>();
 
         try (Connection con = DBConnection.getConnection(password);
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -36,16 +26,13 @@ public class MemberExpenseReport {
             ps.setInt(1, groupId);
 
             try (ResultSet rs = ps.executeQuery()) {
-
                 while (rs.next()) {
+                    int userId = rs.getInt("user_id");
                     String name = rs.getString("name");
                     BigDecimal amount = rs.getBigDecimal("amount");
 
-                    memberExpenses.merge(name, amount, BigDecimal::add);
-
-                    if (!memberNames.contains(name)) {
-                        memberNames.add(name);
-                    }
+                    memberExpenses.merge(userId, amount, BigDecimal::add);
+                    memberNames.put(userId, name);
                 }
             }
 
@@ -56,23 +43,22 @@ public class MemberExpenseReport {
                 return;
             }
 
-            memberNames.stream()
-                    .sorted(Comparator.comparing(
-                            memberExpenses::get).reversed())
-                    .forEach(name ->
-                            System.out.println(name + " : Rs. "
-                                    + memberExpenses.get(name)));
+            memberExpenses.entrySet().stream()
+                    .sorted(Map.Entry.<Integer, BigDecimal>comparingByValue()
+                            .reversed()
+                            .thenComparing(Map.Entry::getKey))
+                    .forEach(entry ->
+                            System.out.println(memberNames.get(entry.getKey())
+                                    + " : Rs. " + entry.getValue()));
 
-            BigDecimal total = memberExpenses.values()
-                    .stream()
+            BigDecimal total = memberExpenses.values().stream()
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             System.out.println("--------------------------------");
             System.out.println("Total Expense: Rs. " + total);
 
         } catch (SQLException e) {
-            System.out.println("Error generating member report: "
-                    + e.getMessage());
+            System.out.println("Error generating member report: " + e.getMessage());
         }
     }
 }

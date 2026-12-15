@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS expenses (
     category VARCHAR(50) NOT NULL,
     amount DECIMAL(12,2) NOT NULL,
     paid_by_user_id INT NOT NULL,
+    expense_date DATE NOT NULL DEFAULT (CURRENT_DATE),
 
     FOREIGN KEY (group_id)
         REFERENCES `groups`(group_id)
@@ -69,3 +70,4 @@ CREATE TABLE IF NOT EXISTS expense_splits (
         REFERENCES users(user_id)
         ON DELETE CASCADE
 );
+

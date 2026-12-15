@@ -19,7 +19,9 @@ public class ExpenseDAO {
     // Add expense
     public boolean addExpense(Expense expense, String password) {
 
-        String sql = "INSERT INTO expenses (group_id, description, category, amount, paid_by_user_id) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO expenses "
+                + "(group_id, description, category, amount, paid_by_user_id, expense_date) "
+                + "VALUES (?, ?, ?, ?, ?, CURRENT_DATE)";
 
         try (Connection con = DBConnection.getConnection(password);
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -127,3 +129,4 @@ public class ExpenseDAO {
         }
     }
 }
+
